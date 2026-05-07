@@ -1,0 +1,14 @@
+Flask==3.0.3
+gunicorn
+pymongo
+werkzeug
+flask-limiter
+joblib
+numpy
+pandas
+scikit-learn
+xgboost
+openpyxl
+shap
+reportlab
+python-dotenv

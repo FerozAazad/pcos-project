@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Portal — PCOS Detection System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #041527;
+      --bg-soft: #0b223d;
+      --panel: rgba(8, 28, 52, 0.88);
+      --panel-border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --danger: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Manrope", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top, rgba(56, 189, 248, 0.16), transparent 32%),
+        linear-gradient(160deg, #020b16 0%, #061425 48%, #0a2140 100%);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .login-card {
+      width: min(100%, 460px);
+      padding: 34px;
+      border: 1px solid var(--panel-border);
+      border-radius: 28px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 28px 70px rgba(2, 8, 23, 0.45);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 1rem 0 0.7rem;
+      font-size: clamp(2rem, 5vw, 2.8rem);
+      line-height: 1.05;
+    }
+
+    p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .error-list {
+      margin: 0 0 1rem;
+      padding: 0;
+      list-style: none;
+    }
+
+    .error-list li {
+      margin-bottom: 0.75rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid rgba(248, 113, 113, 0.24);
+      border-radius: 14px;
+      background: rgba(127, 29, 29, 0.28);
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    form {
+      display: grid;
+      gap: 1rem;
+    }
+
+    label {
+      display: grid;
+      gap: 0.5rem;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.95rem 1rem;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.86);
+      color: var(--text);
+      font: inherit;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.12);
+    }
+
+    button {
+      margin-top: 0.4rem;
+      padding: 1rem 1.1rem;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+      color: #03111f;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .meta {
+      margin-top: 1.2rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .meta a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <span class="eyebrow">Admin Portal</span>
+    <h1>Admin Portal — PCOS Detection System</h1>
+    <p>Sign in with the administrator account to review system-wide users, predictions, and platform metrics.</p>
+
+    {% if errors %}
+      <ul class="error-list">
+        {% for error in errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('admin_login') }}">
+      <label>
+        Email
+        <input type="email" name="email" value="{{ form_data.get('email', '') }}" required>
+      </label>
+      <label>
+        Password
+        <input type="password" name="password" required>
+      </label>
+      <button type="submit">Access Admin Dashboard</button>
+    </form>
+
+    <div class="meta">
+      <a href="{{ url_for('landing') }}">Return to public site</a>
+    </div>
+  </main>
+</body>
+</html>

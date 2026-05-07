@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    .recommendations-layout {
+      display: grid;
+      gap: 20px;
+    }
+
+    .result-banner {
+      opacity: 0;
+      transform: translateY(-30px);
+      animation: slideDownFade 0.6s ease 0.2s forwards;
+    }
+
+    .disclaimer-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 18px 20px;
+      border-radius: 8px;
+      background: #fff7d6;
+      border: 1px solid #f3df94;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .disclaimer-icon {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .recommendations-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .recommendation-stack {
+      display: grid;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .recommendation-card {
+      display: flex;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .recommendation-card.general-card {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUpCard 0.4s ease forwards;
+    }
+
+    .recommendation-card.symptom-card {
+      opacity: 0;
+      transform: translateX(30px);
+      animation: slideInRightCard 0.5s ease forwards;
+    }
+
+    .recommendation-card.general {
+      border-left: 5px solid #0f9d94;
+    }
+
+    .recommendation-card.symptom {
+      border-left: 5px solid #ea580c;
+    }
+
+    .recommendation-number {
+      min-width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e6f7f5;
+      color: #0f766e;
+      font-weight: 800;
+    }
+
+    .recommendation-copy {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .recommendation-copy strong {
+      color: var(--text);
+    }
+
+    .recommendation-copy p {
+      color: var(--text);
+    }
+
+    .result-summary {
+      display: grid;
+      gap: 4px;
+    }
+
+    .risk-level {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .risk-score {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .explanation-chart-wrap {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      border-radius: 12px;
+      border: 1px solid rgba(20, 99, 184, 0.12);
+      background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
+    }
+
+    .explanation-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 1rem;
+    }
+
+    .explanation-card {
+      display: grid;
+      gap: 0.5rem;
+      padding: 12px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    .explanation-card.positive {
+      border-left: 4px solid #dc2626;
+    }
+
+    .explanation-card.negative {
+      border-left: 4px solid #16a34a;
+    }
+
+    .explanation-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .explanation-card-head strong {
+      color: #0f172a;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .explanation-description {
+      margin: 0;
+      color: #64748b;
+      font-size: 11px;
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    .impact-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.32rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .impact-pill.positive {
+      background: rgba(220, 38, 38, 0.12);
+      color: #b91c1c;
+    }
+
+    .impact-pill.negative {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+
+    .download-report-button {
+      animation: pulseButton 2s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    @keyframes slideDownFade {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeUpCard {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideInRightCard {
+      from {
+        opacity: 0;
+        transform: translateX(30px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pulseButton {
+      0% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.03);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .recommendations-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .explanation-card-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-header compact-header">
+      <div class="hero-header-inner">
+        <div class="topbar topbar-overlay">
+          <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">PC</span>
+            <span>PCOS Detection System</span>
+          </a>
+          <nav class="topnav topnav-light">
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+          </nav>
+        </div>
+
+        <div class="hero-header-copy compact-copy">
+          <span class="eyebrow eyebrow-light">Health Recommendations</span>
+          <h1>Your personalized action plan</h1>
+          <p>
+            {% if recommendations.is_positive %}
+              Based on your PCOS positive result and reported symptoms.
+            {% else %}
+              Based on your PCOS negative result. Stay healthy!
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-offset recommendations-layout">
+      <section class="panel">
+        <div class="result-banner {{ 'result-positive' if prediction.prediction == 1 else 'result-negative' }}">
+          <div class="result-summary">
+            <strong>{{ prediction.label }}</strong>
+            {% if prediction.risk_level %}
+              <span class="risk-level" style="color: {{ prediction.risk_color }};">{{ prediction.risk_level }}</span>
+            {% endif %}
+            <p>Your latest PCOS prediction summary.</p>
+          </div>
+          <span class="risk-score">
+            {% if prediction.risk_score is not none %}
+              <span data-risk-counter data-target="{{ '%.2f'|format(prediction.risk_score * 100) }}">0.00</span><span>%</span>
+            {% else %}
+              --
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="explanation-chart-wrap">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">What Influenced Your Prediction?</span>
+              <h2>What Influenced Your Prediction?</h2>
+              <p>Key factors the model identified from your inputs</p>
+            </div>
+          </div>
+
+          {% if shap_values %}
+            <div class="explanation-card-grid">
+              {% for item in shap_values[:8] %}
+                {% set feature_name = item.feature|lower %}
+                {% set readable_name = "Prediction Factor" %}
+                {% if 'amh' in feature_name %}
+                  {% set readable_name = "AMH Level" %}
+                {% elif 'follicle_no_l' in feature_name %}
+                  {% set readable_name = "Follicle Count (Left)" %}
+                {% elif 'follicle_no_r' in feature_name %}
+                  {% set readable_name = "Follicle Count (Right)" %}
+                {% elif 'avg_f_size_l' in feature_name %}
+                  {% set readable_name = "Follicle Size (Left)" %}
+                {% elif 'avg_f_size_r' in feature_name %}
+                  {% set readable_name = "Follicle Size (Right)" %}
+                {% elif 'bmi' in feature_name %}
+                  {% set readable_name = "BMI" %}
+                {% elif 'fsh_lh_ratio' in feature_name %}
+                  {% set readable_name = "FSH/LH Ratio" %}
+                {% elif 'fsh' in feature_name %}
+                  {% set readable_name = "FSH Level" %}
+                {% elif 'lh' in feature_name %}
+                  {% set readable_name = "LH Level" %}
+                {% elif 'cycle_regular' in feature_name %}
+                  {% set readable_name = "Cycle Regularity" %}
+                {% elif 'cycle_length' in feature_name %}
+                  {% set readable_name = "Cycle Length" %}
+                {% elif 'weight_gain' in feature_name %}
+                  {% set readable_name = "Weight Changes" %}
+                {% elif 'weight_kg' in feature_name %}
+                  {% set readable_name = "Weight" %}
+                {% elif 'skin' in feature_name %}
+                  {% set readable_name = "Skin Darkening" %}
+                {% elif 'hair_growth' in feature_name %}
+                  {% set readable_name = "Hair Growth" %}
+                {% elif 'hair_loss' in feature_name %}
+                  {% set readable_name = "Hair Loss" %}
+                {% elif 'pimple' in feature_name %}
+                  {% set readable_name = "Pimples" %}
+                {% elif 'exercise' in feature_name %}
+                  {% set readable_name = "Exercise Routine" %}
+                {% elif 'food' in feature_name %}
+                  {% set readable_name = "Diet Habits" %}
+                {% elif 'tsh' in feature_name %}
+                  {% set readable_name = "TSH Level" %}
+                {% elif 'prl' in feature_name %}
+                  {% set readable_name = "Prolactin Level" %}
+                {% elif 'endometrium' in feature_name %}
+                  {% set readable_name = "Endometrium Thickness" %}
+                {% else %}
+                  {% set readable_name = item.feature|replace('num__', '')|replace('cat__', '')|replace('_', ' ')|title %}
+                {% endif %}
+
+                {% set description = "This factor contributed to your prediction result" %}
+                {% if 'amh' in feature_name %}
+                  {% set description = "Your AMH level is a strong hormonal marker for PCOS" %}
+                {% elif 'follicle' in feature_name %}
+                  {% set description = "Follicle count directly indicates polycystic ovary pattern" %}
+                {% elif 'bmi' in feature_name %}
+                  {% set description = "Body mass index reflects weight-related hormonal impact" %}
+                {% elif 'fsh' in feature_name %}
+                  {% set description = "FSH level affects ovarian function and cycle regularity" %}
+                {% elif 'lh' in feature_name %}
+                  {% set description = "LH level is a key hormone in ovulation and PCOS diagnosis" %}
+                {% elif 'cycle' in feature_name %}
+                  {% set description = "Cycle regularity is one of the primary PCOS indicators" %}
+                {% elif 'weight' in feature_name %}
+                  {% set description = "Weight changes affect insulin resistance linked to PCOS" %}
+                {% elif 'skin' in feature_name %}
+                  {% set description = "Skin darkening may indicate insulin resistance" %}
+                {% elif 'hair' in feature_name %}
+                  {% set description = "Hair changes are linked to androgen hormone levels" %}
+                {% elif 'pimple' in feature_name %}
+                  {% set description = "Hormonal acne is a common PCOS symptom" %}
+                {% elif 'exercise' in feature_name %}
+                  {% set description = "Physical activity directly impacts hormonal balance" %}
+                {% elif 'food' in feature_name %}
+                  {% set description = "Diet habits influence insulin and hormone levels" %}
+                {% elif 'tsh' in feature_name %}
+                  {% set description = "Thyroid function interacts with reproductive hormones" %}
+                {% elif 'prl' in feature_name %}
+                  {% set description = "Prolactin level affects menstrual cycle and fertility" %}
+                {% endif %}
+
+                <div class="explanation-card {{ item.direction }}">
+                  <div class="explanation-card-head">
+                    <strong>{{ readable_name }}</strong>
+                    <span class="impact-pill {{ item.direction }}">
+                      {% if item.direction == "positive" %}
+                        ↑ Increases Risk
+                      {% else %}
+                        ↓ Reduces Risk
+                      {% endif %}
+                    </span>
+                  </div>
+                  <p class="explanation-description">{{ description }}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <h3>Feature analysis unavailable for this prediction.</h3>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="disclaimer-card">
+          <span class="disclaimer-icon">⚠️</span>
+          <p>
+            These recommendations are for informational purposes only and do not replace professional medical advice.
+            Always consult a qualified doctor before making any health decisions.
+          </p>
+        </div>
+      </section>
+
+      <section class="recommendations-grid">
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Guidance</span>
+              <h2>General Recommendations</h2>
+            </div>
+          </div>
+
+          <div class="recommendation-stack">
+            {% for item in recommendations.general %}
+              <div class="recommendation-card general general-card" style="animation-delay: {{ '%.1f'|format(loop.index0 * 0.1) }}s;">
+                <span class="recommendation-number">{{ loop.index }}</span>
+                <div class="recommendation-copy">
+                  <p>{{ item }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Symptoms</span>
+              <h2>Based On Your Symptoms</h2>
+            </div>
+          </div>
+
+          {% if recommendations.is_positive and recommendations.symptom_specific %}
+            <div class="recommendation-stack">
+              {% for item in recommendations.symptom_specific %}
+                <div class="recommendation-card symptom symptom-card" style="animation-delay: {{ '%.2f'|format(loop.index0 * 0.15) }}s;">
+                  <div class="recommendation-copy">
+                    <strong>{{ item.title }}</strong>
+                    <p>{{ item.advice }}</p>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <h3>No specific symptom flags detected.</h3>
+              <p>General guidance is shown on the left to support healthy follow-up habits.</p>
+            </div>
+          {% endif %}
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="form-actions">
+          <a href="/download-report" class="button button-primary download-report-button">Download PDF Report</a>
+          <a class="button button-secondary" href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+          <a class="button button-primary" href="{{ url_for('predict') }}">Run Another Prediction</a>
+        </div>
+      </section>
+    </main>
+  </div>
+  {% if not recommendations.is_positive %}
+  <script>
+    window.addEventListener("load", function() {
+      setTimeout(function() {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.5 },
+          colors: ['#16A34A', '#0D9488', '#1463B8', '#F59E0B']
+        });
+      }, 500);
+    });
+  </script>
+  {% endif %}
+  <script>
+    window.addEventListener("load", function() {
+      const riskCounter = document.querySelector("[data-risk-counter]");
+
+      if (!riskCounter) {
+        return;
+      }
+
+      const target = parseFloat(riskCounter.dataset.target);
+      if (!Number.isFinite(target)) {
+        return;
+      }
+
+      const duration = 1500;
+      const startTime = performance.now();
+      const easeOut = function(progress) {
+        return 1 - Math.pow(1 - progress, 3);
+      };
+
+      const updateCounter = function(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easedProgress = easeOut(progress);
+        const currentValue = target * easedProgress;
+        riskCounter.textContent = currentValue.toFixed(2);
+
+        if (progress < 1) {
+          window.requestAnimationFrame(updateCounter);
+        }
+      };
+
+      window.requestAnimationFrame(updateCounter);
+    });
+  </script>
+  <script src="{{ url_for('static', filename='session_timeout.js') }}"></script>
+</body>
+</html>

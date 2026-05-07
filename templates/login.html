@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-header compact-header">
+      <div class="hero-header-inner">
+        <div class="topbar topbar-overlay">
+          <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">PC</span>
+            <span>PCOS Detection System</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="centered-layout">
+      <section class="panel form-panel narrow-panel">
+        <div class="panel-header">
+          <span class="eyebrow">Login</span>
+          <h1>Access your account</h1>
+          <p>Sign in to continue to the PCOS screening workflow.</p>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="alert alert-success">
+              {% for message in messages %}
+                <p>{{ message }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% if errors %}
+          <div class="alert alert-error">
+            {% for error in errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" class="form-grid" action="{{ url_for('login') }}" novalidate>
+          <div class="field field-full">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" required value="{{ form_data.get('username', '') }}" placeholder="Enter username">
+          </div>
+
+          <div class="field field-full">
+            <label for="password">Password</label>
+            <div style="position: relative;">
+              <input id="password" name="password" type="password" required placeholder="Enter password" style="padding-right: 44px;">
+              <button
+                type="button"
+                aria-label="Show password"
+                data-password-toggle
+                style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; background: none; border: none; font-size: 16px;"
+              >&#128065;</button>
+            </div>
+          </div>
+
+          <div class="field field-full">
+            <p>Don&apos;t have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+          </div>
+
+          <div class="form-actions field-full">
+            <a class="button button-secondary" href="{{ url_for('landing') }}">Back</a>
+            <button class="button button-primary" type="submit">Login</button>
+          </div>
+
+          <div class="field field-full">
+            <p>Forgot your password? <a href="{{ url_for('forgot_password') }}">Reset it here</a></p>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script>
+    document.querySelectorAll("[data-password-toggle]").forEach(button => {
+      button.addEventListener("click", () => {
+        const wrapper = button.parentElement;
+        const input = wrapper ? wrapper.querySelector('input[type="password"], input[type="text"]') : null;
+
+        if (!input) {
+          return;
+        }
+
+        const showingPassword = input.type === "text";
+        input.type = showingPassword ? "password" : "text";
+        button.innerHTML = showingPassword ? "&#128065;" : "&#128584;";
+        button.setAttribute("aria-label", showingPassword ? "Show password" : "Hide password");
+      });
+    });
+  </script>
+</body>
+</html>

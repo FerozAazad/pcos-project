@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body {
+      background: #0a2342;
+    }
+
+    .page-shell {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .landing-hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 24px;
+      background-image:
+        linear-gradient(rgba(10, 35, 66, 0.72), rgba(10, 35, 66, 0.72)),
+        url('/static/images/hero.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .landing-hero::before {
+      content: none;
+    }
+
+    .landing-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .landing-flash {
+      max-width: 520px;
+      padding: 12px 16px;
+      border: 1px solid rgba(167, 243, 208, 0.28);
+      border-radius: 14px;
+      background: rgba(15, 118, 110, 0.28);
+      color: #ecfdf5;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .landing-title {
+      margin: 0;
+      color: #fff;
+      font-size: 72px;
+      font-weight: 900;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    #cursor {
+      animation: blink 0.7s infinite;
+      color: #5CE8D8;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .landing-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .landing-footer {
+      margin-top: 10px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .landing-footer a {
+      color: rgba(255, 255, 255, 0.58);
+      text-decoration: none;
+    }
+
+    .landing-footer a:hover {
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .landing-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 48px;
+      border-radius: 14px;
+      background: #fff;
+      color: #0a2342;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+    }
+
+    @media (max-width: 900px) {
+      .landing-title {
+        font-size: clamp(2.8rem, 8vw, 72px);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .landing-actions {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .landing-button {
+        width: min(280px, 100%);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <section class="hero-header landing-hero">
+      <div class="landing-content">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="landing-flash">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        <h1 class="landing-title" id="typed-heading"></h1>
+        <div class="landing-actions">
+          <a class="landing-button" href="{{ url_for('login') }}">Login</a>
+          <a class="landing-button" href="{{ url_for('register') }}">Register</a>
+        </div>
+        <div class="landing-footer">
+          <a href="{{ url_for('admin_login') }}">Admin Login</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+    const fullText = "PCOS Detection System";
+    const el = document.getElementById("typed-heading");
+    let i = 0;
+
+    function typeWriter() {
+      if (i < fullText.length) {
+        el.textContent += fullText.charAt(i);
+        i++;
+        setTimeout(typeWriter, 85);
+      } else {
+        el.innerHTML += '<span id="cursor">|</span>';
+        setTimeout(() => {
+          const cursor = document.getElementById("cursor");
+          if (cursor) cursor.remove();
+        }, 2000);
+      }
+    }
+
+    window.addEventListener("load", () => {
+      setTimeout(typeWriter, 400);
+    });
+  </script>
+</body>
+</html>

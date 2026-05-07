@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-header compact-header">
+      <div class="hero-header-inner">
+        <div class="topbar topbar-overlay">
+          <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">PC</span>
+            <span>PCOS Detection System</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="centered-layout">
+      <section class="panel form-panel narrow-panel">
+        <div class="panel-header">
+          <span class="eyebrow">Registration</span>
+          <h1>Create patient session</h1>
+          <p>Register a user before starting the PCOS screening workflow.</p>
+        </div>
+
+        {% if errors %}
+          <div class="alert alert-error">
+            {% for error in errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" class="form-grid" novalidate>
+          <div class="field">
+            <label for="full_name">Full Name</label>
+            <input id="full_name" name="full_name" type="text" required minlength="2" maxlength="80" value="{{ form_data.get('full_name', '') }}" placeholder="Enter full name">
+          </div>
+
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" required maxlength="30" pattern="[A-Za-z0-9_]+" value="{{ form_data.get('username', '') }}" placeholder="Choose username">
+            <small style="display:block; margin-top:0.45rem; color:#64748b; line-height:1.5;">
+              Choose a unique username. Only letters, numbers, and underscores allowed. E.g. feroz_123
+            </small>
+          </div>
+
+          <div class="field">
+            <label for="age">Age</label>
+            <input id="age" name="age" type="number" min="10" max="65" value="{{ form_data.get('age', '') }}" placeholder="Enter age">
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div style="position: relative;">
+              <input id="password" name="password" type="password" required minlength="6" placeholder="Create password" style="padding-right: 44px;">
+              <button
+                type="button"
+                aria-label="Show password"
+                data-password-toggle
+                style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; background: none; border: none; font-size: 16px;"
+              >&#128065;</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="confirm_password">Confirm Password</label>
+            <div style="position: relative;">
+              <input id="confirm_password" name="confirm_password" type="password" required placeholder="Confirm password" style="padding-right: 44px;">
+              <button
+                type="button"
+                aria-label="Show password"
+                data-password-toggle
+                style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; background: none; border: none; font-size: 16px;"
+              >&#128065;</button>
+            </div>
+          </div>
+
+          <div class="field field-full">
+            <label for="security_question">Security Question</label>
+            <select id="security_question" name="security_question" required>
+              <option value="">Select a security question</option>
+              <option value="What is your mother's maiden name?" {% if form_data.get('security_question') == "What is your mother's maiden name?" %}selected{% endif %}>What is your mother's maiden name?</option>
+              <option value="What was your first pet's name?" {% if form_data.get('security_question') == "What was your first pet's name?" %}selected{% endif %}>What was your first pet's name?</option>
+              <option value="What is the name of your hometown?" {% if form_data.get('security_question') == "What is the name of your hometown?" %}selected{% endif %}>What is the name of your hometown?</option>
+              <option value="What was the name of your first school?" {% if form_data.get('security_question') == "What was the name of your first school?" %}selected{% endif %}>What was the name of your first school?</option>
+              <option value="What is your favourite movie?" {% if form_data.get('security_question') == "What is your favourite movie?" %}selected{% endif %}>What is your favourite movie?</option>
+            </select>
+          </div>
+
+          <div class="field field-full">
+            <label for="security_answer">Security Answer</label>
+            <input id="security_answer" name="security_answer" type="text" required value="{{ form_data.get('security_answer', '') }}" placeholder="Enter your answer">
+            <small style="display:block; margin-top:0.45rem; color:#64748b; line-height:1.5;">
+              Remember this answer exactly — you will need it to reset your password.
+            </small>
+          </div>
+
+          <div class="field field-full">
+            <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+          </div>
+
+          <div class="form-actions field-full">
+            <a class="button button-secondary" href="{{ url_for('landing') }}">Back</a>
+            <button class="button button-primary" type="submit">Continue</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script>
+    document.querySelectorAll("[data-password-toggle]").forEach(button => {
+      button.addEventListener("click", () => {
+        const wrapper = button.parentElement;
+        const input = wrapper ? wrapper.querySelector('input[type="password"], input[type="text"]') : null;
+
+        if (!input) {
+          return;
+        }
+
+        const showingPassword = input.type === "text";
+        input.type = showingPassword ? "password" : "text";
+        button.innerHTML = showingPassword ? "&#128065;" : "&#128584;";
+        button.setAttribute("aria-label", showingPassword ? "Show password" : "Hide password");
+      });
+    });
+  </script>
+</body>
+</html>

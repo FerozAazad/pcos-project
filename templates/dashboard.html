@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-header compact-header">
+      <div class="hero-header-inner">
+        <div class="topbar topbar-overlay">
+          <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">PC</span>
+            <span>PCOS Detection System</span>
+          </a>
+          <nav class="topnav topnav-light">
+            <a href="{{ url_for('landing') }}">Home</a>
+            <a href="{{ url_for('profile') }}">My Profile</a>
+            <a class="button button-primary button-hero" href="{{ url_for('predict') }}">Run Prediction</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+          </nav>
+        </div>
+
+        <div class="hero-header-copy compact-copy">
+          <span class="eyebrow eyebrow-light">Dashboard</span>
+          <h1>Patient overview and prediction history.</h1>
+          <p>Review the latest PCOS prediction outcome and navigate the active screening session.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard-layout main-offset">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="panel" style="margin-bottom: 1.5rem; border-color: rgba(220, 38, 38, 0.18); background: linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);">
+            {% for message in messages %}
+              <p style="margin:0; color:#b91c1c; font-weight:600;">{{ message }}</p>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      <section class="summary-grid">
+        <article class="panel summary-card">
+          <span class="card-label">User</span>
+          <h2>{{ user.full_name }}</h2>
+          <p style="color:#64748b; font-size:0.92rem;">@{{ user.username }}</p>
+        </article>
+        <article class="panel summary-card">
+          <span class="card-label">Registered</span>
+          <h2>{{ user.registered_at[:10] if user.registered_at else 'Available' }}</h2>
+          <p>Active screening session</p>
+        </article>
+        <article class="panel summary-card">
+          <span class="card-label">Predictions</span>
+          <h2>{{ history|length }}</h2>
+          <p>Total stored outcomes</p>
+        </article>
+      </section>
+
+      <section class="panel" style="margin-top: 1.5rem;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Statistics</span>
+            <h2>Prediction analytics</h2>
+          </div>
+        </div>
+
+        {% if history %}
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1.5rem; align-items:start;">
+            <div style="min-height:320px; padding:1rem; border:1px solid rgba(15, 23, 42, 0.08); border-radius:16px; background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);">
+              <h3 style="margin:0 0 1rem;">Outcome breakdown</h3>
+              <div style="position:relative; width:100%; max-width:320px; margin:0 auto;">
+                <canvas id="prediction-doughnut"></canvas>
+              </div>
+            </div>
+
+            <div style="min-height:320px; padding:1rem; border:1px solid rgba(15, 23, 42, 0.08); border-radius:16px; background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);">
+              <h3 style="margin:0 0 1rem;">Last 5 risk scores</h3>
+              <canvas id="risk-bar-chart"></canvas>
+            </div>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <h3>No data yet</h3>
+            <p>Prediction statistics will appear after the first completed submission.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="panel" style="margin-top: 1.5rem;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Trend</span>
+            <h2>Risk Score Trend Over Time</h2>
+          </div>
+        </div>
+
+        {% if trend_labels|length >= 2 %}
+          <div style="min-height: 340px; padding: 1rem; border:1px solid rgba(15, 23, 42, 0.08); border-radius:16px; background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);">
+            <canvas id="risk-trend-chart"></canvas>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <h3>Make at least 2 predictions to see your risk trend</h3>
+            <p>Trend analysis appears once enough history is available.</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="content-grid dashboard-grid">
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Latest Result</span>
+              <h2>Most recent prediction</h2>
+            </div>
+            <a class="button button-secondary" href="{{ url_for('predict') }}">New Entry</a>
+          </div>
+
+          {% if latest_prediction %}
+            <div class="result-banner {{ 'result-positive' if latest_prediction.prediction == 1 else 'result-negative' }}">
+              <strong>{{ latest_prediction.label }}</strong>
+              <span>
+                {% if latest_prediction.risk_score is not none %}
+                  Risk score: {{ '%.2f'|format(latest_prediction.risk_score * 100) }}%
+                {% else %}
+                  Risk score unavailable
+                {% endif %}
+              </span>
+            </div>
+
+            <div class="metric-grid">
+              <div class="metric">
+                <span class="metric-label">Timestamp</span>
+                <strong>{{ latest_prediction.timestamp }}</strong>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Outcome</span>
+                <strong>{{ latest_prediction.label }}</strong>
+              </div>
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <h3>No predictions recorded</h3>
+              <p>Start a screening entry to generate the first PCOS prediction.</p>
+            </div>
+          {% endif %}
+        </article>
+
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">History</span>
+              <h2>Prediction timeline</h2>
+            </div>
+          </div>
+
+          {% if history %}
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between; margin-bottom:1rem; padding:1rem; border:1px solid rgba(15, 23, 42, 0.08); border-radius:16px; background:linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);">
+              <div style="display:flex; flex-wrap:wrap; gap:0.5rem;" id="history-filter-buttons">
+                <button type="button" class="button button-secondary history-filter-button" data-filter="all" style="background:#2563eb; color:#ffffff; border-color:#2563eb;">All</button>
+                <button type="button" class="button button-secondary history-filter-button" data-filter="positive">Positive Only</button>
+                <button type="button" class="button button-secondary history-filter-button" data-filter="negative">Negative Only</button>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+                <button type="button" id="compare-selected-button" class="button button-primary" style="display:none;">Compare Selected</button>
+                <label for="history-date-filter" style="font-weight:600; color:#0f172a;">Filter by date</label>
+                <input type="date" id="history-date-filter" style="padding:0.75rem 1rem; border:1px solid rgba(15, 23, 42, 0.12); border-radius:999px; font:inherit; color:#0f172a; background:#ffffff;">
+                <button type="button" id="history-sort-toggle" class="button button-secondary">Newest First</button>
+              </div>
+            </div>
+
+            <p id="history-results-count" style="margin:0 0 1rem; color:#475569; font-weight:600;">Showing {{ history|length }} of {{ history|length }} predictions</p>
+            <p id="history-empty-message" style="display:none; margin:0 0 1rem; color:#2563eb; font-weight:600;">No predictions found for this date</p>
+
+            <div class="history-list" id="history-list">
+              {% for item in history %}
+                <div class="history-item" data-date="{{ item.timestamp[:10] }}" data-timestamp="{{ item.timestamp }}" data-result="{{ 'positive' if item.prediction == 1 else 'negative' }}" data-prediction-id="{{ item.id }}" style="display:flex; align-items:center; justify-content:space-between; gap:1rem;">
+                  <div>
+                    <strong>{{ item.label }}</strong>
+                    <p>{{ item.timestamp }}</p>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:1rem;">
+                    <label style="display:flex; align-items:center; gap:0.45rem; font-weight:600; color:#334155;">
+                      <input type="checkbox" class="history-compare-checkbox" value="{{ item.id }}">
+                      <span>Compare</span>
+                    </label>
+                    <span class="history-score">
+                      {% if item.risk_score is not none %}
+                        {{ '%.2f'|format(item.risk_score * 100) }}%
+                      {% else %}
+                        --
+                      {% endif %}
+                    </span>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-state">
+              <h3>No stored history</h3>
+              <p>Prediction records will appear here after the first completed submission.</p>
+            </div>
+          {% endif %}
+        </article>
+      </section>
+    </main>
+  </div>
+  {% if history %}
+    <script>
+      const totalPredictions = {{ history|length }};
+      const positiveCount = {{ positive_count }};
+      const negativeCount = {{ negative_count }};
+      const lastFivePredictions = {{ history[:5]|reverse|list|tojson }};
+      const trendLabels = {{ trend_labels|tojson }};
+      const trendScores = {{ trend_scores|tojson }};
+      const historyList = document.getElementById("history-list");
+      const historyItems = historyList ? Array.from(historyList.querySelectorAll(".history-item")) : [];
+      const filterButtons = Array.from(document.querySelectorAll(".history-filter-button"));
+      const dateFilterInput = document.getElementById("history-date-filter");
+      const sortToggleButton = document.getElementById("history-sort-toggle");
+      const resultsCount = document.getElementById("history-results-count");
+      const emptyMessage = document.getElementById("history-empty-message");
+      const compareSelectedButton = document.getElementById("compare-selected-button");
+      const compareCheckboxes = Array.from(document.querySelectorAll(".history-compare-checkbox"));
+      let activeResultFilter = "all";
+      let sortOrder = "desc";
+      let selectedPredictionIds = [];
+
+      const centerTextPlugin = {
+        id: "centerTextPlugin",
+        afterDraw(chart) {
+          const { ctx, chartArea } = chart;
+          if (!chartArea) {
+            return;
+          }
+
+          const centerX = (chartArea.left + chartArea.right) / 2;
+          const centerY = (chartArea.top + chartArea.bottom) / 2;
+
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 2rem Manrope, sans-serif";
+          ctx.fillText(String(totalPredictions), centerX, centerY - 10);
+          ctx.fillStyle = "#64748b";
+          ctx.font = "600 0.8rem Manrope, sans-serif";
+          ctx.fillText("Total", centerX, centerY + 18);
+          ctx.restore();
+        }
+      };
+
+      new Chart(document.getElementById("prediction-doughnut"), {
+        type: "doughnut",
+        data: {
+          labels: ["PCOS Positive", "PCOS Negative"],
+          datasets: [{
+            data: [positiveCount, negativeCount],
+            backgroundColor: ["#dc2626", "#16a34a"],
+            borderColor: ["#ffffff", "#ffffff"],
+            borderWidth: 4,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          cutout: "68%",
+          plugins: {
+            legend: {
+              position: "bottom"
+            }
+          }
+        },
+        plugins: [centerTextPlugin]
+      });
+
+      new Chart(document.getElementById("risk-bar-chart"), {
+        type: "bar",
+        data: {
+          labels: lastFivePredictions.map((item, index) => `Prediction ${index + 1}`),
+          datasets: [{
+            label: "Risk Score (%)",
+            data: lastFivePredictions.map(item => item.risk_score !== null ? Number((item.risk_score * 100).toFixed(2)) : 0),
+            backgroundColor: "#2563eb",
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: value => `${value}%`
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: context => `${context.raw}%`
+              }
+            }
+          }
+        }
+      });
+
+      if (trendLabels.length >= 2) {
+        new Chart(document.getElementById("risk-trend-chart"), {
+          type: "line",
+          data: {
+            labels: trendLabels,
+            datasets: [
+              {
+                label: "Risk Score (%)",
+                data: trendScores,
+                borderColor: "#1463B8",
+                backgroundColor: "rgba(20,99,184,0.1)",
+                fill: true,
+                tension: 0.35,
+                pointBackgroundColor: "#1463B8",
+                pointBorderColor: "#ffffff",
+                pointBorderWidth: 2,
+                pointRadius: 4
+              },
+              {
+                label: "Threshold",
+                data: trendLabels.map(() => 50),
+                borderColor: "#dc2626",
+                borderDash: [6, 6],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                  callback: value => `${value}%`
+                }
+              }
+            },
+            plugins: {
+              tooltip: {
+                callbacks: {
+                  label: context => {
+                    if (context.dataset.label === "Threshold") {
+                      return "Threshold: 50%";
+                    }
+                    return `Risk Score: ${Number(context.raw).toFixed(2)}%`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function updateFilterButtons() {
+        filterButtons.forEach((button) => {
+          const isActive = button.dataset.filter === activeResultFilter;
+          button.style.background = isActive ? "#2563eb" : "";
+          button.style.color = isActive ? "#ffffff" : "";
+          button.style.borderColor = isActive ? "#2563eb" : "";
+        });
+      }
+
+      function updateCompareButton() {
+        if (!compareSelectedButton) {
+          return;
+        }
+
+        compareSelectedButton.style.display = selectedPredictionIds.length === 2 ? "inline-flex" : "none";
+      }
+
+      function syncCompareCheckboxes() {
+        compareCheckboxes.forEach((checkbox) => {
+          checkbox.checked = selectedPredictionIds.includes(checkbox.value);
+        });
+      }
+
+      function renderHistory() {
+        const selectedDate = dateFilterInput ? dateFilterInput.value : "";
+        const filteredItems = historyItems.filter((item) => {
+          const matchesResult = activeResultFilter === "all" || item.dataset.result === activeResultFilter;
+          const matchesDate = !selectedDate || item.dataset.date === selectedDate;
+          return matchesResult && matchesDate;
+        });
+
+        historyItems
+          .slice()
+          .sort((a, b) => {
+            const timestampA = new Date(a.dataset.timestamp || a.dataset.date).getTime();
+            const timestampB = new Date(b.dataset.timestamp || b.dataset.date).getTime();
+            return sortOrder === "desc" ? timestampB - timestampA : timestampA - timestampB;
+          })
+          .forEach((item) => historyList.appendChild(item));
+
+        historyItems.forEach((item) => {
+          item.style.display = filteredItems.includes(item) ? "" : "none";
+        });
+
+        if (resultsCount) {
+          resultsCount.textContent = `Showing ${filteredItems.length} of ${historyItems.length} predictions`;
+        }
+
+        if (sortToggleButton) {
+          sortToggleButton.textContent = sortOrder === "desc" ? "Newest First" : "Oldest First";
+        }
+
+        if (emptyMessage) {
+          const showDateEmptyMessage = Boolean(selectedDate) && filteredItems.length === 0;
+          emptyMessage.style.display = showDateEmptyMessage ? "block" : "none";
+        }
+
+        syncCompareCheckboxes();
+        updateCompareButton();
+      }
+
+      filterButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          activeResultFilter = button.dataset.filter || "all";
+          updateFilterButtons();
+          renderHistory();
+        });
+      });
+
+      if (dateFilterInput) {
+        dateFilterInput.addEventListener("input", renderHistory);
+      }
+
+      if (sortToggleButton) {
+        sortToggleButton.addEventListener("click", () => {
+          sortOrder = sortOrder === "desc" ? "asc" : "desc";
+          renderHistory();
+        });
+      }
+
+      compareCheckboxes.forEach((checkbox) => {
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) {
+            if (selectedPredictionIds.length >= 2) {
+              checkbox.checked = false;
+              alert("You can only compare 2 predictions at a time");
+              return;
+            }
+            if (!selectedPredictionIds.includes(checkbox.value)) {
+              selectedPredictionIds.push(checkbox.value);
+            }
+          } else {
+            selectedPredictionIds = selectedPredictionIds.filter((predictionId) => predictionId !== checkbox.value);
+          }
+
+          updateCompareButton();
+        });
+      });
+
+      if (compareSelectedButton) {
+        compareSelectedButton.addEventListener("click", () => {
+          if (selectedPredictionIds.length !== 2) {
+            return;
+          }
+
+          const [id1, id2] = selectedPredictionIds;
+          window.location.href = `/compare?id1=${encodeURIComponent(id1)}&id2=${encodeURIComponent(id2)}`;
+        });
+      }
+
+      updateFilterButtons();
+      renderHistory();
+    </script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='session_timeout.js') }}"></script>
+</body>
+</html>

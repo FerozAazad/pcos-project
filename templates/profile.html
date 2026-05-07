@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-header compact-header">
+      <div class="hero-header-inner">
+        <div class="topbar topbar-overlay">
+          <a class="brand brand-light" href="{{ url_for('landing') }}">
+            <span class="brand-mark">PC</span>
+            <span>PCOS Detection System</span>
+          </a>
+          <nav class="topnav topnav-light">
+            <a href="{{ url_for('landing') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a class="button button-primary button-hero" href="{{ url_for('predict') }}">Run Prediction</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+          </nav>
+        </div>
+
+        <div class="hero-header-copy compact-copy">
+          <span class="eyebrow eyebrow-light">Profile</span>
+          <h1>Update your account details.</h1>
+          <p>Edit your name, age, and username for the active patient profile.</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard-layout main-offset">
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <section class="panel" style="margin-bottom:1.5rem; border-color:rgba(22, 163, 74, 0.18); background:linear-gradient(180deg, #f3fff7 0%, #ffffff 100%);">
+            {% for message in messages %}
+              <p style="margin:0; color:#15803d; font-weight:700;">{{ message }}</p>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% if errors %}
+        <section class="panel" style="margin-bottom:1.5rem; border-color:rgba(220, 38, 38, 0.18); background:linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);">
+          {% for error in errors %}
+            <p style="margin:0 0 0.65rem; color:#b91c1c; font-weight:700;">{{ error }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+      <section class="panel" style="max-width:760px;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Account</span>
+            <h2>My Profile</h2>
+          </div>
+        </div>
+
+        <form method="post" style="display:grid; gap:1rem;">
+          <label style="display:grid; gap:0.45rem; font-weight:700; color:#0f172a;">
+            Full Name
+            <input type="text" name="full_name" value="{{ form_data.get('full_name', '') }}" required style="padding:0.95rem 1rem; border:1px solid rgba(15, 23, 42, 0.12); border-radius:16px; font:inherit; color:#0f172a; background:#ffffff;">
+          </label>
+
+          <label style="display:grid; gap:0.45rem; font-weight:700; color:#0f172a;">
+            Age
+            <input type="number" name="age" min="10" max="65" value="{{ form_data.get('age', '') }}" required style="padding:0.95rem 1rem; border:1px solid rgba(15, 23, 42, 0.12); border-radius:16px; font:inherit; color:#0f172a; background:#ffffff;">
+          </label>
+
+          <label style="display:grid; gap:0.45rem; font-weight:700; color:#0f172a;">
+            Username
+            <input type="text" name="username" value="{{ form_data.get('username', '') }}" required maxlength="30" style="padding:0.95rem 1rem; border:1px solid rgba(15, 23, 42, 0.12); border-radius:16px; font:inherit; color:#0f172a; background:#ffffff;">
+            <small style="display:block; margin-top:0.45rem; color:#64748b; line-height:1.5; font-weight:500;">
+              Username must be 3-30 chars, letters, numbers, underscores only
+            </small>
+          </label>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.9rem; margin-top:0.4rem;">
+            <button type="submit" class="button button-primary">Save Changes</button>
+            <a href="{{ url_for('dashboard') }}" style="font-weight:700; color:#2563eb; text-decoration:none;">Back to Dashboard</a>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" style="max-width:760px; margin-top:1.5rem; border:1px solid rgba(220, 38, 38, 0.24); background:linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow" style="background:rgba(220, 38, 38, 0.12); color:#b91c1c;">Danger Zone</span>
+            <h2>Danger Zone</h2>
+          </div>
+        </div>
+
+        <p style="margin:0 0 1rem; color:#7f1d1d; font-weight:600; line-height:1.7;">
+          Deleting your account is permanent and cannot be undone. All your predictions and history will be lost.
+        </p>
+
+        <form method="post" action="{{ url_for('delete_account') }}" id="delete-account-form">
+          <button type="submit" class="button" style="background:#dc2626; color:#ffffff; border-color:#dc2626;">Delete My Account</button>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script>
+    const deleteAccountForm = document.getElementById("delete-account-form");
+
+    if (deleteAccountForm) {
+      deleteAccountForm.addEventListener("submit", (event) => {
+        const confirmation = window.prompt("Are you sure? Type DELETE to confirm.");
+        if (confirmation !== "DELETE") {
+          event.preventDefault();
+        }
+      });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='session_timeout.js') }}"></script>
+</body>
+</html>

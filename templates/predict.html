@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .wizard-progress-wrap {
+      margin: 1.25rem 0 1.5rem;
+    }
+
+    .wizard-progress-bar {
+      width: 100%;
+      height: 0.7rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+    }
+
+    .wizard-progress-fill {
+      width: 20%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #0f172a 0%, #334155 100%);
+      transition: width 220ms ease;
+    }
+
+    .wizard-step-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .wizard-pills {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .wizard-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: #475569;
+      font-size: 0.9rem;
+      font-weight: 700;
+      transition: all 180ms ease;
+    }
+
+    .wizard-pill.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+    }
+
+    .wizard-pill.is-hidden {
+      display: none;
+    }
+
+    .form-step,
+    .wizard-decision-card {
+      display: none;
+      animation: fadeStep 220ms ease;
+    }
+
+    .step-caption {
+      margin: 0 0 1rem;
+      color: #64748b;
+    }
+
+    .field-helper {
+      margin: -0.1rem 0 0.55rem;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .field-error {
+      min-height: 1rem;
+      margin: 0.35rem 0 0;
+      color: #b91c1c;
+      font-size: 0.82rem;
+      line-height: 1.3;
+    }
+
+    #bmi-category {
+      margin: 0.35rem 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #475569;
+    }
+
+    #age-warning {
+      display: none;
+      margin: 0.35rem 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #475569;
+    }
+
+    .form-input.invalid {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
+    .button[disabled] {
+      opacity: 0.55;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .step-banner {
+      margin-bottom: 1.25rem;
+      padding: 1rem 1.1rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .step-banner.blue {
+      background: #eaf4ff;
+      border-color: #c8def8;
+      color: #0f4f93;
+    }
+
+    .step-banner.green {
+      background: #ebfaf1;
+      border-color: #c4ead1;
+      color: #15603c;
+    }
+
+    .wizard-decision-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #fbfdff 0%, #f5faff 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      padding: 28px;
+    }
+
+    .wizard-decision-card h3 {
+      margin-bottom: 0.45rem;
+      font-size: 1.5rem;
+    }
+
+    .wizard-decision-card p {
+      margin-bottom: 1.25rem;
+    }
+
+    .decision-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .decision-button {
+      min-height: 84px;
+      font-size: 1rem;
+    }
+
+    @keyframes fadeStep {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 720px) {
+      .decision-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('landing') }}">
+        <span class="brand-mark">PC</span>
+        <span>PCOS Detection System</span>
+      </a>
+      <nav class="topnav">
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      </nav>
+    </header>
+
+    <main class="predict-layout">
+      <section class="panel form-panel">
+        <div class="section-head stacked">
+          <div>
+            <span class="eyebrow">Prediction Intake</span>
+            <h1>Medical input form</h1>
+            <p>Complete the clinical feature set to generate a PCOS risk prediction.</p>
+          </div>
+          <div class="user-chip">
+            <span>Patient Session</span>
+            <strong>{{ user.full_name }}</strong>
+            <small style="color:#64748b;">@{{ user.username }}</small>
+          </div>
+        </div>
+
+        {% if errors %}
+          <div class="alert alert-error">
+            {% for error in errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" class="feature-grid" id="prediction-form" novalidate>
+          <input type="hidden" name="has_ultrasound" id="has_ultrasound" value="{{ form_data.get('has_ultrasound', '0') }}">
+
+          <div class="field-span-all wizard-step-row">
+            <div>
+              <span class="eyebrow">Step <span id="current-step-text">1</span> / <span id="total-step-text">5</span></span>
+              <h2 id="current-step-title">Basic Info</h2>
+            </div>
+            <div class="wizard-pills">
+              <span class="wizard-pill active" data-pill="1">1</span>
+              <span class="wizard-pill" data-pill="2">2</span>
+              <span class="wizard-pill" data-pill="3">3</span>
+              <span class="wizard-pill" data-pill="4">4</span>
+              <span class="wizard-pill" data-pill="5">5</span>
+            </div>
+          </div>
+
+          <div class="field-span-all wizard-progress-wrap">
+            <div class="wizard-progress-bar">
+              <div class="wizard-progress-fill" id="wizard-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="field-span-all form-step" data-step="1" data-title="Basic Info">
+            <p class="step-caption">Enter the patient&apos;s age, body measurements, and cycle details.</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="age-yrs">Age (yrs)</label>
+                <p class="field-helper">Enter age in completed years.</p>
+                <input class="form-input" type="number" id="age-yrs" name="Age (yrs)" required placeholder="Age" value="{{ form_data.get('Age (yrs)', '') }}">
+                <p class="range-warning" data-range-for="Age (yrs)"></p>
+                <p id="age-warning"></p>
+                <p class="field-error" data-error-for="Age (yrs)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="weight-kg">Weight (Kg)</label>
+                <p class="field-helper">Use the latest measured body weight in kilograms.</p>
+                <input class="form-input" type="number" id="weight-kg" name="Weight (Kg)" required placeholder="Weight" value="{{ form_data.get('Weight (Kg)', '') }}">
+                <p class="range-warning" data-range-for="Weight (Kg)"></p>
+                <p class="field-error" data-error-for="Weight (Kg)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="height-cm">Height (Cm)</label>
+                <p class="field-helper">Enter height in centimeters.</p>
+                <input class="form-input" type="number" id="height-cm" name="Height(Cm)" required placeholder="Height" value="{{ form_data.get('Height(Cm)', '') }}">
+                <p class="range-warning" data-range-for="Height(Cm)"></p>
+                <p class="field-error" data-error-for="Height(Cm)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="bmi">BMI</label>
+                <p class="field-helper">Calculated automatically from weight and height.</p>
+                <input class="form-input" type="number" id="bmi" name="BMI" readonly placeholder="BMI" value="{{ form_data.get('BMI', '') }}">
+                <p id="bmi-category"></p>
+                <p class="field-error" data-error-for="BMI"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="cycle-ri">Cycle(R/I)</label>
+                <p class="field-helper">Select whether the menstrual cycle is regular or irregular.</p>
+                <select class="form-input" id="cycle-ri" name="Cycle(R/I)" required>
+                  <option value="">Select option</option>
+                  <option value="2" {% if form_data.get('Cycle(R/I)') == '2' %}selected{% endif %}>Regular</option>
+                  <option value="4" {% if form_data.get('Cycle(R/I)') == '4' %}selected{% endif %}>Irregular</option>
+                </select>
+                <p class="field-error" data-error-for="Cycle(R/I)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="cycle-length">Cycle length(days)</label>
+                <p class="field-helper">Enter the usual length of one menstrual cycle.</p>
+                <input class="form-input" type="number" id="cycle-length" name="Cycle length(days)" required placeholder="Cycle length" value="{{ form_data.get('Cycle length(days)', '') }}">
+                <p class="range-warning" data-range-for="Cycle length(days)"></p>
+                <p class="field-error" data-error-for="Cycle length(days)"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-span-all form-step" data-step="2" data-title="Symptoms">
+            <p class="step-caption">Record common symptom indicators as yes or no.</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="weight-gain">Weight gain</label>
+                <p class="field-helper">Has there been noticeable unexplained weight gain?</p>
+                <select class="form-input" id="weight-gain" name="Weight gain(Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('Weight gain(Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('Weight gain(Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="Weight gain(Y/N)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="hair-growth">Hair growth</label>
+                <p class="field-helper">Select yes if there is excess facial or body hair growth.</p>
+                <select class="form-input" id="hair-growth" name="hair growth(Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('hair growth(Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('hair growth(Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="hair growth(Y/N)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="skin-darkening">Skin darkening</label>
+                <p class="field-helper">Select yes for darkened skin folds or patches.</p>
+                <select class="form-input" id="skin-darkening" name="Skin darkening (Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('Skin darkening (Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('Skin darkening (Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="Skin darkening (Y/N)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="hair-loss">Hair loss</label>
+                <p class="field-helper">Select yes for scalp hair thinning or shedding.</p>
+                <select class="form-input" id="hair-loss" name="Hair loss(Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('Hair loss(Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('Hair loss(Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="Hair loss(Y/N)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="pimples">Pimples</label>
+                <p class="field-helper">Select yes if acne or frequent pimples are present.</p>
+                <select class="form-input" id="pimples" name="Pimples(Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('Pimples(Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('Pimples(Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="Pimples(Y/N)"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-span-all form-step" data-step="3" data-title="Lifestyle">
+            <p class="step-caption">Add basic lifestyle indicators before moving to lab values.</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fast-food">Fast food</label>
+                <p class="field-helper">Select yes if fast food is consumed regularly.</p>
+                <select class="form-input" id="fast-food" name="Fast food (Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('Fast food (Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('Fast food (Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="Fast food (Y/N)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="exercise">Regular Exercise</label>
+                <p class="field-helper">Select yes if exercise is part of the weekly routine.</p>
+                <select class="form-input" id="exercise" name="Reg.Exercise(Y/N)" required>
+                  <option value="">Select option</option>
+                  <option value="0" {% if form_data.get('Reg.Exercise(Y/N)') == '0' %}selected{% endif %}>No</option>
+                  <option value="1" {% if form_data.get('Reg.Exercise(Y/N)') == '1' %}selected{% endif %}>Yes</option>
+                </select>
+                <p class="field-error" data-error-for="Reg.Exercise(Y/N)"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-span-all wizard-decision-card" id="ultrasound-decision-card">
+            <span class="eyebrow">Ultrasound Option</span>
+            <h3>Do you have an ultrasound scan report?</h3>
+            <p>If yes, your prediction will be more accurate.</p>
+            <div class="decision-actions">
+              <button class="button button-primary decision-button" type="button" id="decision-yes">Yes, I have it</button>
+              <button class="button button-secondary decision-button" type="button" id="decision-no">No, skip this</button>
+            </div>
+          </div>
+
+          <div class="field-span-all form-step" data-step="4" data-title="Blood Test">
+            <p class="step-caption">Add the hormone blood test values from the lab report.</p>
+            <div class="step-banner blue">
+              These values are found on your hormone blood test report from any diagnostic lab like Thyrocare, SRL, or Apollo.
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fsh">FSH(mIU/mL)</label>
+                <p class="field-helper">Follicle Stimulating Hormone</p>
+                <input class="form-input" type="number" id="fsh" name="FSH(mIU/mL)" required placeholder="FSH" value="{{ form_data.get('FSH(mIU/mL)', '') }}">
+                <p class="range-warning" data-range-for="FSH(mIU/mL)"></p>
+                <p class="field-error" data-error-for="FSH(mIU/mL)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="lh">LH(mIU/mL)</label>
+                <p class="field-helper">Luteinizing Hormone</p>
+                <input class="form-input" type="number" id="lh" name="LH(mIU/mL)" required placeholder="LH" value="{{ form_data.get('LH(mIU/mL)', '') }}">
+                <p class="range-warning" data-range-for="LH(mIU/mL)"></p>
+                <p class="field-error" data-error-for="LH(mIU/mL)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="fsh-lh">FSH/LH</label>
+                <p class="field-helper">Calculated automatically as LH divided by FSH.</p>
+                <input class="form-input" type="number" id="fsh-lh" name="FSH/LH" readonly placeholder="FSH/LH" value="{{ form_data.get('FSH/LH', '') }}">
+                <p class="field-error" data-error-for="FSH/LH"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="amh">AMH(ng/mL)</label>
+                <p class="field-helper">Anti-Mullerian Hormone - fertility marker</p>
+                <input class="form-input" type="number" id="amh" name="AMH(ng/mL)" required placeholder="AMH" value="{{ form_data.get('AMH(ng/mL)', '') }}">
+                <p class="range-warning" data-range-for="AMH(ng/mL)"></p>
+                <p class="field-error" data-error-for="AMH(ng/mL)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="tsh">TSH (mIU/L)</label>
+                <p class="field-helper">Thyroid Stimulating Hormone</p>
+                <input class="form-input" type="number" id="tsh" name="TSH (mIU/L)" required placeholder="TSH" value="{{ form_data.get('TSH (mIU/L)', '') }}">
+                <p class="range-warning" data-range-for="TSH (mIU/L)"></p>
+                <p class="field-error" data-error-for="TSH (mIU/L)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="prl">PRL(ng/mL)</label>
+                <p class="field-helper">Prolactin - from hormone panel</p>
+                <input class="form-input" type="number" id="prl" name="PRL(ng/mL)" required placeholder="PRL" value="{{ form_data.get('PRL(ng/mL)', '') }}">
+                <p class="range-warning" data-range-for="PRL(ng/mL)"></p>
+                <p class="field-error" data-error-for="PRL(ng/mL)"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-span-all form-step" data-step="5" data-title="Ultrasound">
+            <p class="step-caption">Complete these values from the pelvic ultrasound scan report.</p>
+            <div class="step-banner green">
+              These values are printed on your pelvic ultrasound scan report.
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="follicle-l">Follicle No. (L)</label>
+                <p class="field-helper">Number of follicles in left ovary</p>
+                <input class="form-input" type="number" id="follicle-l" name="Follicle No. (L)" placeholder="Left follicle count" value="{{ form_data.get('Follicle No. (L)', '') }}">
+                <p class="range-warning" data-range-for="Follicle No. (L)"></p>
+                <p class="field-error" data-error-for="Follicle No. (L)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="follicle-r">Follicle No. (R)</label>
+                <p class="field-helper">Number of follicles in right ovary</p>
+                <input class="form-input" type="number" id="follicle-r" name="Follicle No. (R)" placeholder="Right follicle count" value="{{ form_data.get('Follicle No. (R)', '') }}">
+                <p class="range-warning" data-range-for="Follicle No. (R)"></p>
+                <p class="field-error" data-error-for="Follicle No. (R)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="size-l">Avg. F size (L) (mm)</label>
+                <p class="field-helper">Average follicle size, left ovary</p>
+                <input class="form-input" type="number" id="size-l" name="Avg. F size (L) (mm)" placeholder="Left follicle size" value="{{ form_data.get('Avg. F size (L) (mm)', '') }}">
+                <p class="field-error" data-error-for="Avg. F size (L) (mm)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="size-r">Avg. F size (R) (mm)</label>
+                <p class="field-helper">Average follicle size, right ovary</p>
+                <input class="form-input" type="number" id="size-r" name="Avg. F size (R) (mm)" placeholder="Right follicle size" value="{{ form_data.get('Avg. F size (R) (mm)', '') }}">
+                <p class="field-error" data-error-for="Avg. F size (R) (mm)"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="endo">Endometrium (mm)</label>
+                <p class="field-helper">Uterine lining thickness</p>
+                <input class="form-input" type="number" id="endo" name="Endometrium (mm)" placeholder="Endometrium" value="{{ form_data.get('Endometrium (mm)', '') }}">
+                <p class="range-warning" data-range-for="Endometrium (mm)"></p>
+                <p class="field-error" data-error-for="Endometrium (mm)"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions field-span-all">
+            <a class="button button-secondary" href="{{ url_for('dashboard') }}">Back</a>
+            <button class="button button-secondary" type="button" id="prevBtn" style="display: none;">Previous</button>
+            <button class="button button-primary" type="button" id="nextBtn">Next</button>
+            <button class="button button-primary" type="submit" id="submitBtn" style="display: none;">Predict</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let currentStep = 1;
+    let hasUltrasound = {{ 'true' if form_data.get('has_ultrasound') == '1' else 'false' }};
+    let decisionAnswered = {{ 'true' if form_data.get('has_ultrasound') in ['0', '1'] else 'false' }};
+    let viewingDecisionCard = false;
+
+    const totalSteps = 5;
+    const RANGES = {
+      "Age (yrs)": { min: 10, max: 55, unit: "years" },
+      "Weight (Kg)": { min: 30, max: 150, unit: "kg" },
+      "Height(Cm)": { min: 130, max: 200, unit: "cm" },
+      "Cycle length(days)": { min: 2, max: 90, unit: "days" },
+      "FSH(mIU/mL)": { min: 1, max: 20, unit: "mIU/mL" },
+      "LH(mIU/mL)": { min: 1, max: 40, unit: "mIU/mL" },
+      "AMH(ng/mL)": { min: 0.1, max: 15, unit: "ng/mL" },
+      "TSH (mIU/L)": { min: 0.4, max: 6.0, unit: "mIU/L" },
+      "PRL(ng/mL)": { min: 2, max: 100, unit: "ng/mL" },
+      "Follicle No. (L)": { min: 0, max: 30, unit: "follicles" },
+      "Follicle No. (R)": { min: 0, max: 30, unit: "follicles" },
+      "Endometrium (mm)": { min: 2, max: 20, unit: "mm" }
+    };
+    const stepOrder = [1, 2, 3, 4, 5];
+    const steps = document.querySelectorAll(".form-step");
+    const progressFill = document.getElementById("wizard-progress-fill");
+    const currentStepText = document.getElementById("current-step-text");
+    const totalStepText = document.getElementById("total-step-text");
+    const currentStepTitle = document.getElementById("current-step-title");
+    const nextBtn = document.getElementById("nextBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const pills = document.querySelectorAll("[data-pill]");
+    const ageField = document.getElementById("age-yrs");
+    const ageWarning = document.getElementById("age-warning");
+    const weightField = document.querySelector('input[name="Weight (Kg)"]');
+    const heightField = document.querySelector('input[name="Height(Cm)"]');
+    const bmiField = document.getElementById("bmi");
+    const bmiCategory = document.getElementById("bmi-category");
+    const fshField = document.querySelector('input[name="FSH(mIU/mL)"]');
+    const lhField = document.querySelector('input[name="LH(mIU/mL)"]');
+    const ratioField = document.querySelector('input[name="FSH/LH"]');
+    const decisionCard = document.getElementById("ultrasound-decision-card");
+    const decisionYesBtn = document.getElementById("decision-yes");
+    const decisionNoBtn = document.getElementById("decision-no");
+    const hiddenUltrasoundInput = document.getElementById("has_ultrasound");
+    const ultrasoundFields = document.querySelectorAll('.form-step[data-step="5"] input');
+
+    function getVisibleSteps() {
+      return hasUltrasound ? stepOrder : stepOrder.filter(step => step !== 5);
+    }
+
+    function getLastVisibleStep() {
+      const visibleSteps = getVisibleSteps();
+      return visibleSteps[visibleSteps.length - 1];
+    }
+
+    function setFieldError(field, message) {
+      const error = document.querySelector(`[data-error-for="${field.name}"]`);
+      if (error) {
+        error.textContent = message;
+      }
+      field.classList.toggle("invalid", Boolean(message));
+    }
+
+    function setUltrasoundRequirements(enabled) {
+      ultrasoundFields.forEach(field => {
+        field.required = enabled;
+        if (!enabled) {
+          setFieldError(field, "");
+        }
+      });
+    }
+
+    function updateRangeWarning(field) {
+      const range = RANGES[field.name];
+      if (!range) {
+        return;
+      }
+
+      const warning = document.querySelector(`[data-range-for="${field.name}"]`);
+      if (!warning) {
+        return;
+      }
+
+      const value = parseFloat(field.value);
+
+      if (!field.value || !Number.isFinite(value)) {
+        warning.textContent = "";
+        return;
+      }
+
+      if (value < range.min || value > range.max) {
+        warning.textContent = `⚠️ Normal range: ${range.min}–${range.max} ${range.unit}. Please verify.`;
+      } else {
+        warning.textContent = "";
+      }
+    }
+
+    function validateCurrentStep(showErrors) {
+      const currentFields = document.querySelectorAll(`.form-step[data-step="${currentStep}"] [required]`);
+      let valid = true;
+
+      for (const field of currentFields) {
+        if (!field.value) {
+          valid = false;
+          if (showErrors) {
+            setFieldError(field, "This field is required.");
+          }
+        } else {
+          setFieldError(field, "");
+        }
+      }
+
+      return valid;
+    }
+
+    function updateNextButton() {
+      const isDecisionView = viewingDecisionCard;
+      const isLastStep = currentStep === getLastVisibleStep() && !isDecisionView;
+      const isValid = isDecisionView ? true : validateCurrentStep(false);
+
+      nextBtn.disabled = isDecisionView ? true : (!isLastStep && !isValid);
+      submitBtn.disabled = isLastStep && !isValid;
+    }
+
+    function updateWizardHeader() {
+      const visibleSteps = getVisibleSteps();
+      const visibleCount = visibleSteps.length;
+      totalStepText.textContent = String(visibleCount);
+
+      pills.forEach(pill => {
+        const pillStep = Number(pill.dataset.pill);
+        const isVisible = visibleSteps.includes(pillStep);
+        pill.classList.toggle("is-hidden", !isVisible);
+        pill.classList.toggle("active", pillStep === currentStep && !viewingDecisionCard);
+      });
+
+      if (viewingDecisionCard) {
+        currentStepText.textContent = "3";
+        currentStepTitle.textContent = "Ultrasound Option";
+      } else {
+        currentStepText.textContent = String(visibleSteps.indexOf(currentStep) + 1);
+        const activeStep = document.querySelector(`.form-step[data-step="${currentStep}"]`);
+        currentStepTitle.textContent = activeStep ? activeStep.dataset.title : "";
+      }
+
+      const progressIndex = viewingDecisionCard ? 3 : visibleSteps.indexOf(currentStep) + 1;
+      progressFill.style.width = `${(progressIndex / visibleCount) * 100}%`;
+    }
+
+    function showStep(step) {
+      currentStep = step;
+      steps.forEach(stepNode => {
+        stepNode.style.display = "none";
+      });
+      decisionCard.style.display = "none";
+
+      if (viewingDecisionCard) {
+        decisionCard.style.display = "block";
+      } else {
+        const activeStep = document.querySelector(`.form-step[data-step="${step}"]`);
+        if (activeStep) {
+          activeStep.style.display = "block";
+        }
+      }
+
+      prevBtn.style.display = currentStep === 1 ? "none" : "inline-flex";
+      nextBtn.style.display = viewingDecisionCard || currentStep === getLastVisibleStep() ? "none" : "inline-flex";
+      submitBtn.style.display = !viewingDecisionCard && currentStep === getLastVisibleStep() ? "inline-flex" : "none";
+
+      updateWizardHeader();
+      updateNextButton();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goToNextVisibleStep() {
+      const visibleSteps = getVisibleSteps();
+      const currentIndex = visibleSteps.indexOf(currentStep);
+      if (currentIndex > -1 && currentIndex < visibleSteps.length - 1) {
+        showStep(visibleSteps[currentIndex + 1]);
+      }
+    }
+
+    function goToPreviousVisibleStep() {
+      const visibleSteps = getVisibleSteps();
+      const currentIndex = visibleSteps.indexOf(currentStep);
+      if (currentIndex > 0) {
+        showStep(visibleSteps[currentIndex - 1]);
+      }
+    }
+
+    function nextStep() {
+      const currentFields = document.querySelectorAll(`.form-step[data-step="${currentStep}"] [required]`);
+
+      for (const field of currentFields) {
+        if (!field.value) {
+          setFieldError(field, "This field is required.");
+          field.focus();
+          return;
+        }
+      }
+
+      if (currentStep === 3) {
+        viewingDecisionCard = true;
+        showStep(3);
+        return;
+      }
+
+      goToNextVisibleStep();
+    }
+
+    function prevStep() {
+      if (viewingDecisionCard) {
+        viewingDecisionCard = false;
+        showStep(3);
+        return;
+      }
+
+      if (currentStep === 4) {
+        viewingDecisionCard = true;
+        showStep(3);
+        return;
+      }
+
+      goToPreviousVisibleStep();
+    }
+
+    function setUltrasoundChoice(value) {
+      hasUltrasound = value;
+      decisionAnswered = true;
+      viewingDecisionCard = false;
+      hiddenUltrasoundInput.value = value ? "1" : "0";
+      setUltrasoundRequirements(value);
+      if (!value) {
+        ultrasoundFields.forEach(field => {
+          field.value = "";
+          setFieldError(field, "");
+        });
+      }
+      showStep(4);
+    }
+
+    function updateAgeWarning() {
+      if (!ageField || !ageWarning) {
+        return;
+      }
+
+      const age = parseFloat(ageField.value);
+
+      if (!Number.isFinite(age)) {
+        ageWarning.textContent = "";
+        ageWarning.style.display = "none";
+        return;
+      }
+
+      if (age >= 15 && age <= 30) {
+        ageWarning.textContent = "⚠️ You are in the highest PCOS risk age group (15–30 years).";
+        ageWarning.style.color = "#ea580c";
+        ageWarning.style.display = "block";
+      } else if (age > 45) {
+        ageWarning.textContent = "ℹ️ PCOS risk decreases after menopause age.";
+        ageWarning.style.color = "#2563eb";
+        ageWarning.style.display = "block";
+      } else {
+        ageWarning.textContent = "";
+        ageWarning.style.display = "none";
+      }
+    }
+
+    function updateBmi() {
+      if (!weightField || !heightField || !bmiField || !bmiCategory) {
+        return;
+      }
+
+      const weight = parseFloat(weightField.value);
+      const heightCm = parseFloat(heightField.value);
+
+      if (!Number.isFinite(weight) || !Number.isFinite(heightCm) || heightCm <= 0) {
+        bmiField.value = "";
+        bmiCategory.textContent = "";
+        bmiCategory.style.color = "#475569";
+        return;
+      }
+
+      const heightM = heightCm / 100;
+      const bmi = weight / (heightM * heightM);
+      let category = "";
+      let categoryColor = "#475569";
+
+      if (bmi < 18.5) {
+        category = "Underweight";
+        categoryColor = "#2563eb";
+      } else if (bmi < 25.0) {
+        category = "Normal Weight";
+        categoryColor = "#15803d";
+      } else if (bmi < 30.0) {
+        category = "Overweight";
+        categoryColor = "#d97706";
+      } else {
+        category = "Obese";
+        categoryColor = "#dc2626";
+      }
+
+      bmiField.value = bmi.toFixed(2);
+      bmiCategory.textContent = category;
+      bmiCategory.style.color = categoryColor;
+    }
+
+    function updateRatio() {
+      if (!fshField || !lhField || !ratioField) {
+        return;
+      }
+
+      const fsh = parseFloat(fshField.value);
+      const lh = parseFloat(lhField.value);
+
+      if (!Number.isFinite(fsh) || !Number.isFinite(lh) || fsh <= 0) {
+        ratioField.value = "";
+        return;
+      }
+
+      ratioField.value = (lh / fsh).toFixed(2);
+    }
+
+    document.querySelectorAll("input, select").forEach(el => {
+      el.addEventListener("input", function () {
+        if (this.hasAttribute("required") && this.value) {
+          setFieldError(this, "");
+        }
+        updateRangeWarning(this);
+        updateNextButton();
+      });
+
+      el.addEventListener("change", function () {
+        if (this.hasAttribute("required") && this.value) {
+          setFieldError(this, "");
+        }
+        updateRangeWarning(this);
+        updateNextButton();
+      });
+    });
+
+    nextBtn.addEventListener("click", nextStep);
+    prevBtn.addEventListener("click", prevStep);
+    decisionYesBtn.addEventListener("click", () => setUltrasoundChoice(true));
+    decisionNoBtn.addEventListener("click", () => setUltrasoundChoice(false));
+
+    if (weightField) {
+      weightField.addEventListener("input", updateBmi);
+    }
+
+    if (ageField) {
+      ageField.addEventListener("input", updateAgeWarning);
+    }
+
+    if (heightField) {
+      heightField.addEventListener("input", updateBmi);
+    }
+
+    if (fshField) {
+      fshField.addEventListener("input", updateRatio);
+    }
+
+    if (lhField) {
+      lhField.addEventListener("input", updateRatio);
+    }
+
+    document.getElementById("prediction-form").addEventListener("submit", function() {
+      const overlay = document.getElementById("loading-overlay");
+      overlay.style.display = "flex";
+    });
+
+    window.onload = () => {
+      document.querySelectorAll("input").forEach(updateRangeWarning);
+      updateAgeWarning();
+      updateBmi();
+      updateRatio();
+      setUltrasoundRequirements(hasUltrasound);
+      showStep(1);
+    };
+  </script>
+  <div id="loading-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(10,35,66,0.75); z-index:9999; align-items:center; justify-content:center; flex-direction:column;">
+    <div id="spinner" style="width:60px; height:60px; border:6px solid rgba(255,255,255,0.3); border-top:6px solid #ffffff; border-radius:50%; animation:spin 1s linear infinite;"></div>
+    <p style="color:white; margin-top:20px; font-size:16px; font-weight:700;">
+      Analyzing patient data...</p>
+  </div>
+  <script src="{{ url_for('static', filename='session_timeout.js') }}"></script>
+</body>
+</html>
