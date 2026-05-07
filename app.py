@@ -45,7 +45,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 LOG_PATH = os.path.join(LOG_DIR, "app.log")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@pcos.com")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 USERNAME_REGEX = re.compile(r"^[a-zA-Z0-9_]{3,30}$")
 
 LOGGER = logging.getLogger("pcos_app")
